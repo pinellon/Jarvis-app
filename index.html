@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050a14" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>JARVIS</title>
+  <style>
+    :root { --bg:#050a14; --panel:#0d1624; --panel2:#111c2c; --line:#213148; --text:#f2f7ff; --muted:#8d9bb0; --blue:#00cfff; --blue2:#006aff; --green:#31e98b; --red:#ff4b61; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% -10%, #12395b, var(--bg) 48%, #03060b); color:var(--text); font-family:Arial, Helvetica, sans-serif; overflow:hidden; }
+    .app { height:100vh; max-width:520px; margin:0 auto; display:flex; flex-direction:column; padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+    header { padding:14px 0 10px; text-align:center; position:relative; }
+    .top-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .icon-btn { width:46px; height:46px; border:1px solid var(--line); border-radius:16px; background:rgba(17,28,44,.78); color:var(--blue); font-size:22px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 18px rgba(0,207,255,.08); }
+    .logo { font-size:34px; font-weight:900; letter-spacing:7px; color:var(--blue); text-shadow:0 0 20px rgba(0,207,255,.65); }
+    .status-pill { margin:10px auto 0; width:max-content; max-width:90%; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:rgba(17,28,44,.85); color:var(--muted); font-size:14px; }
+    .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--red); margin-right:8px; box-shadow:0 0 10px var(--red); }
+    .dot.ok { background:var(--green); box-shadow:0 0 10px var(--green); }
+    main { flex:1; overflow:hidden; position:relative; }
+    .screen { height:100%; display:none; flex-direction:column; }
+    .screen.active { display:flex; }
+    .chat { flex:1; overflow:auto; padding:12px 0 10px; scroll-behavior:smooth; }
+    .msg-row { display:flex; align-items:flex-end; gap:10px; margin:14px 0; }
+    .msg-row.user { justify-content:flex-end; }
+    .orb-small { width:42px; height:42px; border-radius:50%; border:2px solid var(--blue); box-shadow:0 0 20px rgba(0,207,255,.45), inset 0 0 18px rgba(0,207,255,.25); flex:0 0 42px; }
+    .bubble { max-width:78%; padding:14px 16px; border-radius:20px; line-height:1.35; background:rgba(17,28,44,.92); border:1px solid var(--line); box-shadow:0 0 18px rgba(0,0,0,.25); }
+    .user .bubble { background:linear-gradient(135deg, var(--blue2), #155bff); border-color:rgba(255,255,255,.12); }
+    .meta { font-size:12px; color:var(--muted); margin:0 0 5px 6px; }
+    .quick { display:flex; gap:8px; overflow-x:auto; padding:4px 0 12px; }
+    .quick button { white-space:nowrap; border:1px solid var(--line); background:rgba(17,28,44,.88); color:var(--text); padding:10px 13px; border-radius:999px; }
+    .composer { display:flex; gap:10px; align-items:center; padding:10px 0 12px; }
+    input, textarea { width:100%; border:1px solid var(--line); border-radius:18px; background:rgba(17,28,44,.9); color:var(--text); padding:15px; font-size:16px; outline:none; }
+    .send { width:54px; height:54px; border:1px solid var(--blue); border-radius:18px; background:rgba(0,207,255,.08); color:var(--blue); font-size:25px; }
+    .mic-wrap { display:flex; justify-content:center; padding:0 0 14px; }
+    .mic { width:86px; height:86px; border-radius:50%; border:2px solid var(--blue); background:radial-gradient(circle, #19436a, #07101d); color:white; font-size:38px; box-shadow:0 0 28px rgba(0,150,255,.7), inset 0 0 20px rgba(255,255,255,.08); }
+    .mic.listening { animation:pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+    nav { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:8px 0 10px; border-top:1px solid rgba(255,255,255,.07); }
+    nav button { border:0; background:transparent; color:var(--muted); font-size:12px; font-weight:700; padding:8px 4px; }
+    nav button.active { color:var(--blue); }
+    .card { background:rgba(17,28,44,.86); border:1px solid var(--line); border-radius:22px; padding:16px; margin:12px 0; box-shadow:0 0 22px rgba(0,0,0,.16); }
+    .card h2 { margin:0 0 12px; font-size:20px; color:var(--blue); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .action { border:1px solid var(--line); border-radius:16px; padding:14px 10px; background:rgba(255,255,255,.04); color:var(--text); font-weight:700; }
+    .danger { border-color:rgba(255,75,97,.55); color:#ffb9c1; }
+    label { color:var(--muted); display:block; font-size:13px; margin:12px 0 6px; }
+    .primary { width:100%; border:0; border-radius:16px; padding:15px; margin-top:12px; background:linear-gradient(135deg,var(--blue2),var(--blue)); color:white; font-weight:900; font-size:16px; }
+    .ghost { width:100%; border:1px solid var(--line); border-radius:16px; padding:14px; margin-top:10px; background:transparent; color:var(--text); font-weight:700; }
+    .pc-img { width:100%; border-radius:18px; border:1px solid var(--line); background:#000; min-height:180px; object-fit:cover; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .stat { text-align:center; padding:14px 8px; border:1px solid var(--line); border-radius:18px; background:rgba(255,255,255,.04); }
+    .stat strong { display:block; font-size:22px; color:var(--blue); }
+    .hint { color:var(--muted); font-size:13px; line-height:1.45; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="top-row">
+        <button class="icon-btn" onclick="showScreen('connect')">☰</button>
+        <div class="logo">JARVIS</div>
+        <button class="icon-btn" onclick="testConnection()">⚙</button>
+      </div>
+      <div class="status-pill"><span id="dot" class="dot"></span><span id="statusText">OFFLINE - configure em Conexão</span></div>
+    </header>
+
+    <main>
+      <section id="chat" class="screen active">
+        <div id="chatBox" class="chat"></div>
+        <div class="quick">
+          <button onclick="sendCommand('abrir youtube')">▶ YouTube</button>
+          <button onclick="sendCommand('abrir spotify')">♪ Spotify</button>
+          <button onclick="sendCommand('print da tela')">Print</button>
+          <button onclick="sendCommand('status do pc')">Status</button>
+          <button onclick="sendCommand('bloquear pc')">Bloquear</button>
+        </div>
+        <div class="composer">
+          <input id="commandInput" placeholder="Digite um comando..." onkeydown="if(event.key==='Enter') sendTyped()" />
+          <button class="send" onclick="sendTyped()">➤</button>
+        </div>
+        <div class="mic-wrap"><button id="micBtn" class="mic" onclick="startVoice()">🎙️</button></div>
+      </section>
+
+      <section id="screenpc" class="screen">
+        <div class="card">
+          <h2>Tela do PC</h2>
+          <img id="pcScreen" class="pc-img" alt="Tela do PC" />
+          <button class="primary" onclick="loadScreenshot()">Atualizar tela</button>
+          <button class="ghost" onclick="toggleAutoScreen()" id="autoBtn">Auto-refresh: desligado</button>
+          <p class="hint">Quando conectar ao servidor do PC, esta área mostra prints da tela.</p>
+        </div>
+      </section>
+
+      <section id="status" class="screen">
+        <div class="card">
+          <h2>Status do PC</h2>
+          <div class="stats">
+            <div class="stat"><strong id="cpu">--</strong>CPU</div>
+            <div class="stat"><strong id="ram">--</strong>RAM</div>
+            <div class="stat"><strong id="disk">--</strong>Disco</div>
+          </div>
+          <button class="primary" onclick="loadStatus()">Atualizar status</button>
+        </div>
+        <div class="card">
+          <h2>Ações rápidas</h2>
+          <div class="row">
+            <button class="action" onclick="sendCommand('abrir youtube')">YouTube</button>
+            <button class="action" onclick="sendCommand('abrir spotify')">Spotify</button>
+            <button class="action" onclick="sendCommand('status do pc')">Status</button>
+            <button class="action" onclick="sendCommand('print da tela')">Print</button>
+            <button class="action danger" onclick="confirmDanger('bloquear pc')">Bloquear</button>
+            <button class="action danger" onclick="confirmDanger('desligar pc')">Desligar</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="connect" class="screen">
+        <div class="card">
+          <h2>Conectar ao PC</h2>
+          <label>URL/IP do PC</label>
+          <input id="pcUrl" placeholder="http://192.168.1.100:5000 ou ngrok" />
+          <label>Token/senha</label>
+          <input id="pcToken" placeholder="seu-token-secreto" />
+          <button class="primary" onclick="saveConnection()">Salvar conexão</button>
+          <button class="ghost" onclick="testConnection()">Testar conexão</button>
+          <button class="ghost" onclick="forgetConnection()">Esquecer PC</button>
+          <p class="hint">Os dados ficam salvos neste celular. Depois que o servidor Jarvis estiver rodando no PC, cole aqui o link/IP e o token.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav>
+      <button id="tab-chat" class="active" onclick="showScreen('chat')">CHAT</button>
+      <button id="tab-screenpc" onclick="showScreen('screenpc')">TELA</button>
+      <button id="tab-status" onclick="showScreen('status')">STATUS</button>
+      <button id="tab-connect" onclick="showScreen('connect')">CONEXÃO</button>
+    </nav>
+  </div>
+
+  <script>
+    let pcUrl = localStorage.getItem('jarvis_pc_url') || '';
+    let pcToken = localStorage.getItem('jarvis_pc_token') || '';
+    let autoTimer = null;
+
+    const chatBox = document.getElementById('chatBox');
+    const input = document.getElementById('commandInput');
+    document.getElementById('pcUrl').value = pcUrl;
+    document.getElementById('pcToken').value = pcToken;
+
+    function addMessage(text, who='jarvis') {
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + (who === 'user' ? 'user' : 'jarvis');
+      row.innerHTML = who === 'user'
+        ? `<div><div class="meta">Você</div><div class="bubble">${escapeHtml(text)}</div></div>`
+        : `<div class="orb-small"></div><div><div class="meta">JARVIS</div><div class="bubble">${escapeHtml(text)}</div></div>`;
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function authHeaders(){ return {'Content-Type':'application/json', 'Authorization':'Bearer ' + pcToken}; }
+    function base(){ return pcUrl.replace(/\/$/, ''); }
+
+    function setOnline(ok, msg) {
+      document.getElementById('dot').className = ok ? 'dot ok' : 'dot';
+      document.getElementById('statusText').innerText = msg || (ok ? 'Conectado ao PC' : 'OFFLINE');
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+    }
+
+    function saveConnection() {
+      pcUrl = document.getElementById('pcUrl').value.trim();
+      pcToken = document.getElementById('pcToken').value.trim();
+      localStorage.setItem('jarvis_pc_url', pcUrl);
+      localStorage.setItem('jarvis_pc_token', pcToken);
+      addMessage('Conexão salva neste celular. Agora teste a conexão.');
+      showScreen('chat');
+    }
+
+    function forgetConnection() {
+      localStorage.removeItem('jarvis_pc_url');
+      localStorage.removeItem('jarvis_pc_token');
+      pcUrl = ''; pcToken = '';
+      document.getElementById('pcUrl').value = '';
+      document.getElementById('pcToken').value = '';
+      setOnline(false, 'OFFLINE - configure em Conexão');
+    }
+
+    async function testConnection() {
+      pcUrl = document.getElementById('pcUrl').value.trim() || pcUrl;
+      pcToken = document.getElementById('pcToken').value.trim() || pcToken;
+      if (!pcUrl || !pcToken) { setOnline(false, 'Informe URL e token'); return; }
+      try {
+        const res = await fetch(base() + '/ping', { headers: {'Authorization':'Bearer ' + pcToken} });
+        if (!res.ok) throw new Error('Falhou');
+        setOnline(true, 'Conectado ao PC');
+        addMessage('Conexão com o PC funcionando.');
+      } catch(e) {
+        setOnline(false, 'Não conectou ao PC');
+        addMessage('Não consegui conectar. Confira IP/link, token e se o servidor está ligado.');
+      }
+    }
+
+    function sendTyped() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendCommand(text);
+    }
+
+    async function sendCommand(command) {
+      addMessage(command, 'user');
+      if (!pcUrl || !pcToken) { addMessage('Ainda não tem PC conectado. Vá em CONEXÃO e salve o link/IP e token.'); return; }
+      try {
+        const res = await fetch(base() + '/command', { method:'POST', headers:authHeaders(), body:JSON.stringify({command}) });
+        const data = await res.json();
+        addMessage(data.reply || data.error || 'Comando enviado.');
+        if (data.image) showImage(data.image);
+        if (data.cpu !== undefined) updateStats(data);
+      } catch(e) { addMessage('Erro ao enviar comando para o PC.'); setOnline(false, 'Falha de conexão'); }
+    }
+
+    function confirmDanger(cmd) { if (confirm('Confirmar: ' + cmd + '?')) sendCommand(cmd); }
+
+    async function loadScreenshot() {
+      if (!pcUrl || !pcToken) { alert('Configure a conexão primeiro.'); return; }
+      try {
+        const res = await fetch(base() + '/screenshot', { headers: {'Authorization':'Bearer ' + pcToken} });
+        const data = await res.json();
+        if (data.image) showImage(data.image);
+      } catch(e) { alert('Erro ao carregar tela.'); }
+    }
+
+    function showImage(b64) {
+      document.getElementById('pcScreen').src = 'data:image/png;base64,' + b64;
+      showScreen('screenpc');
+    }
+
+    function toggleAutoScreen() {
+      const btn = document.getElementById('autoBtn');
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; btn.innerText = 'Auto-refresh: desligado'; }
+      else { loadScreenshot(); autoTimer = setInterval(loadScreenshot, 2500); btn.innerText = 'Auto-refresh: ligado'; }
+    }
+
+    async function loadStatus() {
+      if (!pcUrl || !pcToken) { alert('Configure a conexão primeiro.'); return; }
+      try {
+        const res = await fetch(base() + '/status', { headers: {'Authorization':'Bearer ' + pcToken} });
+        const data = await res.json();
+        updateStats(data);
+      } catch(e) { alert('Erro ao carregar status.'); }
+    }
+
+    function updateStats(data) {
+      document.getElementById('cpu').innerText = (data.cpu ?? '--') + '%';
+      document.getElementById('ram').innerText = (data.ram ?? '--') + '%';
+      document.getElementById('disk').innerText = (data.disk ?? '--') + '%';
+    }
+
+    function startVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { addMessage('Reconhecimento de voz não disponível neste navegador.'); return; }
+      const rec = new SpeechRecognition();
+      rec.lang = 'pt-BR'; rec.interimResults = false;
+      const mic = document.getElementById('micBtn');
+      mic.classList.add('listening');
+      rec.onresult = (e) => { mic.classList.remove('listening'); sendCommand(e.results[0][0].transcript); };
+      rec.onerror = () => { mic.classList.remove('listening'); addMessage('Não entendi o áudio. Tente novamente.'); };
+      rec.onend = () => mic.classList.remove('listening');
+      rec.start();
+    }
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    addMessage('Olá, Nicolas. Eu sou o JARVIS. Configure a conexão com o PC ou use o chat em modo visual.');
+    if (pcUrl && pcToken) testConnection();
+  </script>
+</body>
+</html>
